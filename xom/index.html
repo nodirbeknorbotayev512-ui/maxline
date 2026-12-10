@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#07080b; --glass:rgba(24,24,30,.52); --glass2:rgba(32,31,38,.55); --line:rgba(255,235,225,.08); --line2:rgba(255,220,205,.18);
+  --bg:#07080b; --glass:rgba(18,17,22,.9); --glass2:rgba(32,31,38,.55); --line:rgba(255,235,225,.08); --line2:rgba(255,220,205,.18);
   --tx:#f6f3f1; --mut:#a59d9c; --dim:#6f6869;
   --red:#ff3b3f; --red2:#e0262d; --ora:#ff7a45; --amb:#ffb35c; --grn:#46d39a; --vio:#9b8cff; --cya:#59c7ff;
   --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
@@ -298,6 +298,16 @@ body.isdemo .demo{display:block}
   .donut .t b{font-size:32px}
 }
 @media (prefers-reduced-motion:reduce){#ember{display:none}*{animation-duration:.01s!important;transition-duration:.01s!important}}
+/* ---- yengil rejim: telefon/noutbukni qizdirmaslik uchun ---- */
+.glass{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.drawer .sh{backdrop-filter:none!important}
+.kpi::after{display:none!important}
+.pulse{animation:none!important}
+.login.hide *{animation:none!important}
+.orb{animation:none!important;filter:blur(70px)}
+.grain{display:none!important}
+.beam{filter:none!important}
+
 </style>
 </head>
 <body>
@@ -787,17 +797,17 @@ window.addEventListener('resize',moveInd);
 (function(){
   var cv=document.getElementById('ember'), cx=cv.getContext('2d'), W, H, ps=[], dpr=Math.min(window.devicePixelRatio||1,2);
   function size(){ W=cv.clientWidth; H=cv.clientHeight; cv.width=W*dpr; cv.height=H*dpr; cx.setTransform(dpr,0,0,dpr,0,0);
-    var n=Math.round(Math.min(90,W*H/16000)); while(ps.length<n) ps.push(mk(true)); ps.length=n; }
+    var n=Math.round(Math.min(35,W*H/35000)); while(ps.length<n) ps.push(mk(true)); ps.length=n; }
   function mk(any){ return {x:Math.random()*W, y:any?Math.random()*H:H+10, r:.6+Math.random()*1.9, vy:.25+Math.random()*.75, ph:Math.random()*6.28, w:.5+Math.random()*1.4,
     life:0, max:300+Math.random()*500, hue:10+Math.random()*30}; }
   var t=0;
-  function step(){ t+=.012; cx.clearRect(0,0,W,H); cx.globalCompositeOperation='lighter';
-    for(var i=0;i<ps.length;i++){ var p=ps[i]; p.y-=p.vy; p.x+=Math.sin(t*p.w+p.ph)*.4; p.life++;
+  var odd=false;
+  function step(){ requestAnimationFrame(step); odd=!odd; if(odd||document.hidden) return; t+=.024; cx.clearRect(0,0,W,H);
+    for(var i=0;i<ps.length;i++){ var p=ps[i]; p.y-=p.vy*2; p.x+=Math.sin(t*p.w+p.ph)*.8; p.life+=2;
       if(p.y<-10||p.life>p.max){ ps[i]=mk(false); continue; }
-      var a=Math.sin(Math.PI*p.life/p.max)*(.55+.45*Math.sin(t*6+p.ph)), g=cx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*4);
-      g.addColorStop(0,'hsla('+p.hue+',100%,70%,'+a+')'); g.addColorStop(.35,'hsla('+p.hue+',100%,55%,'+a*.45+')'); g.addColorStop(1,'hsla('+p.hue+',100%,50%,0)');
-      cx.fillStyle=g; cx.beginPath(); cx.arc(p.x,p.y,p.r*4,0,6.283); cx.fill(); }
-    cx.globalCompositeOperation='source-over'; requestAnimationFrame(step); }
+      var a=Math.sin(Math.PI*p.life/p.max)*(.55+.45*Math.sin(t*6+p.ph));
+      cx.fillStyle='hsla('+p.hue+',100%,65%,'+(a*.8).toFixed(2)+')'; cx.beginPath(); cx.arc(p.x,p.y,p.r*1.3,0,6.283); cx.fill(); }
+  }
   window.addEventListener('resize',size); size(); step();
 })();
 

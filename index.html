@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#050b17; --glass:rgba(20,34,58,.50); --glass2:rgba(28,46,76,.52); --line:rgba(200,230,255,.11);
+  --bg:#050b17; --glass:rgba(13,24,42,.9); --glass2:rgba(28,46,76,.52); --line:rgba(200,230,255,.11);
   --line2:rgba(200,230,255,.22); --tx:#f0f7ff; --mut:#93a9c8; --dim:#62789a;
   --ice:#bfe9ff; --blue:#2f8cff; --cyan:#4fd8ff; --grn:#3ddc97; --red:#ff6b81; --gold:#ffcf5c;
   --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
@@ -247,6 +247,14 @@ select option{background:#0f1d33}
   .kpis{gap:10px}.kpi{padding:14px}
 }
 @media (prefers-reduced-motion:reduce){#snow{display:none}}
+/* ---- yengil rejim: telefon/noutbukni qizdirmaslik uchun ---- */
+.glass{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.drawer .sh{backdrop-filter:none!important}
+.kpi::after{display:none!important}
+.pulse{animation:none!important}
+.login.hide *{animation:none!important}
+.blob{animation:none!important;filter:blur(80px)}
+
 </style>
 </head>
 <body>
@@ -639,16 +647,17 @@ window.addEventListener('resize',moveInd);
 (function(){
   var cv=document.getElementById('snow'), cx=cv.getContext('2d'), W, H, fl=[], dpr=Math.min(window.devicePixelRatio||1,2);
   function size(){ W=cv.clientWidth; H=cv.clientHeight; cv.width=W*dpr; cv.height=H*dpr; cx.setTransform(dpr,0,0,dpr,0,0);
-    var n=Math.round(Math.min(160,W*H/9000)); while(fl.length<n) fl.push(mk(true)); fl.length=n; }
+    var n=Math.round(Math.min(45,W*H/30000)); while(fl.length<n) fl.push(mk(true)); fl.length=n; }
   function mk(any){ var r=Math.random(); return {x:Math.random()*W,y:any?Math.random()*H:-10,r:r<.85?.8+Math.random()*1.8:2.6+Math.random()*2.2,
     s:.35+Math.random()*.9,a:.35+Math.random()*.55,ph:Math.random()*6.28,w:.4+Math.random()*1.1}; }
   var t=0;
-  function step(){ t+=.01; cx.clearRect(0,0,W,H);
-    for(var i=0;i<fl.length;i++){ var f=fl[i]; f.y+=f.s*(f.r/2+.4); f.x+=Math.sin(t*f.w+f.ph)*.45+.12;
+  var odd=false;
+  function step(){ requestAnimationFrame(step); odd=!odd; if(odd||document.hidden) return; t+=.02; cx.clearRect(0,0,W,H);
+    for(var i=0;i<fl.length;i++){ var f=fl[i]; f.y+=2*f.s*(f.r/2+.4); f.x+=Math.sin(t*f.w+f.ph)*.9+.24;
       if(f.y>H+6||f.x>W+6){ fl[i]=mk(false); continue; }
-      cx.beginPath(); cx.fillStyle='rgba(235,246,255,'+f.a+')'; cx.shadowColor='rgba(200,235,255,.8)'; cx.shadowBlur=f.r>2.5?6:0;
+      cx.beginPath(); cx.fillStyle='rgba(235,246,255,'+f.a+')'; 
       cx.arc(f.x,f.y,f.r,0,6.283); cx.fill(); }
-    requestAnimationFrame(step); }
+    }
   window.addEventListener('resize',size); size(); step();
 })();
 
