@@ -308,9 +308,14 @@ body.isdemo .demo{display:block}
 .grain{display:none!important}
 .beam{filter:none!important}
 
+#boot{position:fixed;inset:0;z-index:45;display:none;place-items:center}
+body.booting #boot{display:grid}
+#boot i{width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:rgba(255,255,255,.75);animation:bspin .8s linear infinite}
+@keyframes bspin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
+<div id="boot"><i></i></div>
 <div class="bg"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class="orb o4"></div>
   <div class="beam b1"></div><div class="beam b2"></div><div class="beam b3"></div><canvas id="ember"></canvas><div class="grain"></div><div class="vig"></div></div>
 <div class="demo">Namuna ma'lumot — server hali ulanmağan</div>
@@ -701,7 +706,7 @@ function fetchData(name,pass,ok,fail){
     .then(function(t){ if(t.charAt(0)!=='{') throw new Error('Server javob bermadi'); ok(t); })
     .catch(function(e){ fail({message:/fetch|load|network/i.test(e.message)?'Internet yoki server bilan aloqa yöq':e.message}); });
 }
-function accept(json){
+function accept(json){ try{ if(json.slice(0,9)!=='{"error"'&&json.length<3000000) localStorage.setItem('xa_auth_c',json); }catch(e){}
   var d=JSON.parse(json);
   if(d.error){ logout(true); return; }
   var sig=d.items.length+'|'+d.moves.length+'|'+JSON.stringify(d.moves[d.moves.length-1]||'')+'|'+d.items.map(function(a){return a[8];}).join(',');
@@ -712,7 +717,7 @@ function accept(json){
 }
 function refresh(){ if(AUTH) fetchData(AUTH.n,AUTH.p,accept,function(e){ document.getElementById('upd').textContent='Xato: '+e.message; }); }
 
-function enter(name,pass,json){
+function enter(name,pass,json){ document.body.classList.remove('booting');
   AUTH={n:name,p:pass}; store('xa_auth',JSON.stringify(AUTH));
   document.getElementById('uname').textContent=name;
   document.getElementById('ava').textContent=name.trim().charAt(0).toUpperCase();
@@ -721,7 +726,7 @@ function enter(name,pass,json){
   accept(json); setTimeout(moveInd,80);
   clearInterval(TIMER); TIMER=setInterval(refresh,60000);
 }
-function logout(bad){
+function logout(bad){ document.body.classList.remove('booting'); store('xa_auth_c',null);
   AUTH=null; D=null; LASTSIG=''; clearInterval(TIMER); store('xa_auth',null);
   document.body.classList.remove('authed'); closeD();
   document.getElementById('login').classList.remove('hide');
@@ -811,12 +816,26 @@ window.addEventListener('resize',moveInd);
   window.addEventListener('resize',size); size(); step();
 })();
 
-/* Avval kirgan bölsa — eslab qolinadi */
+/* Avval kirgan bölsa — kod eslab qolinadi, qayta sörilmaydi. Oxirgi maʼlumot darhol körsatiladi */
 (function(){
-  var s=read('xa_auth'); if(!s) return;
-  try{ var a=JSON.parse(s); document.getElementById('lname').value=a.n||'';
-    fetchData(a.n,a.p,function(json){ var d=JSON.parse(json); if(d.error){ logout(true); return; } enter(a.n,a.p,json); },function(){});
-  }catch(e){}
+  var s=read('xa_auth'); if(!s){ return; }
+  var a; try{ a=JSON.parse(s); }catch(e){ return; } if(!a||!a.p) return;
+  var L=document.getElementById('login'), shown=false, tries=0;
+  L.classList.add('hide'); document.body.classList.add('booting');
+  var c=read('xa_auth_c');
+  if(c){ try{ enter(a.n,a.p,c); shown=true; }catch(e){ shown=false; } }
+  if(shown) document.body.classList.remove('booting');
+  (function go(){
+    fetchData(a.n,a.p,function(json){
+      document.body.classList.remove('booting');
+      if(JSON.parse(json).error){ logout(true); return; }
+      if(shown) accept(json); else { enter(a.n,a.p,json); shown=true; }
+    },function(e){
+      if(++tries<4){ setTimeout(go,2500); return; }
+      document.body.classList.remove('booting');
+      if(!shown){ L.classList.remove('hide'); document.getElementById('lpass').value=a.p; var ln=document.getElementById('lname'); if(ln&&a.n) ln.value=a.n; document.getElementById('lerr').textContent='Xato: '+e.message; }
+    });
+  })();
 })();
 </script>
 </body>

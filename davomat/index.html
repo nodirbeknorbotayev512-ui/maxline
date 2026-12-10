@@ -319,9 +319,14 @@ body.isdemo .demo{display:block}
 }
 @media (max-width:420px){.board{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){#fx{display:none}*{animation-duration:.01s!important;transition-duration:.01s!important}}
+#boot{position:fixed;inset:0;z-index:45;display:none;place-items:center}
+body.booting #boot{display:grid}
+#boot i{width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:rgba(255,255,255,.75);animation:bspin .8s linear infinite}
+@keyframes bspin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
+<div id="boot"><i></i></div>
 <div class="bg"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class="orb o4"></div><div class="vig"></div></div>
 <div class="loadbar" id="lb"></div>
 <div class="demo">Namuna maʼlumot — server hali ulanmağan</div>
@@ -695,7 +700,7 @@ function fetchData(pass,month,ok,fail){
     .then(function(t){ if(t.charAt(0)!=='{') throw new Error('Server javob bermadi'); done(t); })
     .catch(function(e){ bad({message:/fetch|load|network/i.test(e.message)?'Internet yoki server bilan aloqa yöq':e.message}); });
 }
-function accept(json){
+function accept(json){ try{ if(json.slice(0,9)!=='{"error"'&&json.length<3000000) localStorage.setItem('dv_auth_c',json); }catch(e){}
   var d=JSON.parse(json);
   if(d.error){ logout(true); return; }
   var sig=JSON.stringify(d.todayRows)+'|'+JSON.stringify(d.feed[0]||'')+'|'+d.month;
@@ -712,14 +717,14 @@ function refresh(){
   fetchData(AUTH.p,MONTH,accept,function(e){ document.getElementById('upd').textContent='Xato: '+e.message; });
   if(MONTH && CUR && MONTH!==CUR.curMonth) fetchData(AUTH.p,'',function(t){ var x=JSON.parse(t); if(!x.error){ CUR=x; D.todayRows=x.todayRows; D.feed=x.feed; D.now=x.now; D.today=x.today; FT=Date.now(); if(VIEW==='bugun') render(); } },function(){});
 }
-function enter(pass,json){
+function enter(pass,json){ document.body.classList.remove('booting');
   AUTH={p:pass}; store(KEY,JSON.stringify(AUTH));
   document.getElementById('login').classList.add('hide');
   document.body.classList.add('authed');
   accept(json);
   clearInterval(TIMER); TIMER=setInterval(refresh,60000);
 }
-function logout(bad){
+function logout(bad){ document.body.classList.remove('booting'); store('dv_auth_c',null);
   AUTH=null; D=null; CUR=null; SIG=''; MONTH=''; clearInterval(TIMER); store(KEY,null);
   document.body.classList.remove('authed'); closeD();
   document.getElementById('login').classList.remove('hide');
@@ -843,14 +848,26 @@ function demo(month){
   return JSON.stringify({today:today,now:nowHM,month:m,curMonth:curM,start:start,updated:'namuna '+nowHM,ds:ds,de:de,ls:ls,le:le,norma:norma,bayram:[],maosh:true,sch:sch,sections:sections,todayRows:todayRows,feed:feed.slice(0,40)});
 }
 
-/* Avval kirgan bölsa — kod eslab qolinadi, qayta sörilmaydi */
+/* Avval kirgan bölsa — kod eslab qolinadi, qayta sörilmaydi. Oxirgi maʼlumot darhol körsatiladi */
 (function(){
-  var s=read(KEY); if(!s) return;
-  try{ var a=JSON.parse(s); if(!a.p) return;
-    document.getElementById('login').classList.add('hide');
-    fetchData(a.p,'',function(json){ if(JSON.parse(json).error){ logout(true); return; } enter(a.p,json); },
-      function(e){ document.getElementById('login').classList.remove('hide'); document.getElementById('lpass').value=a.p; document.getElementById('lerr').textContent='Xato: '+e.message; });
-  }catch(e){}
+  var s=read('dv_auth'); if(!s){ return; }
+  var a; try{ a=JSON.parse(s); }catch(e){ return; } if(!a||!a.p) return;
+  var L=document.getElementById('login'), shown=false, tries=0;
+  L.classList.add('hide'); document.body.classList.add('booting');
+  var c=read('dv_auth_c');
+  if(c){ try{ enter(a.p,c); shown=true; }catch(e){ shown=false; } }
+  if(shown) document.body.classList.remove('booting');
+  (function go(){
+    fetchData(a.p,'',function(json){
+      document.body.classList.remove('booting');
+      if(JSON.parse(json).error){ logout(true); return; }
+      if(shown) accept(json); else { enter(a.p,json); shown=true; }
+    },function(e){
+      if(++tries<4){ setTimeout(go,2500); return; }
+      document.body.classList.remove('booting');
+      if(!shown){ L.classList.remove('hide'); document.getElementById('lpass').value=a.p; var ln=document.getElementById('lname'); if(ln&&a.n) ln.value=a.n; document.getElementById('lerr').textContent='Xato: '+e.message; }
+    });
+  })();
 })();
 </script>
 </body>
